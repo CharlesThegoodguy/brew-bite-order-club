@@ -690,7 +690,7 @@ function Storefront() {
                       role="status"
                       className="rounded-lg border border-border bg-secondary/70 px-3 py-2 text-xs leading-relaxed text-secondary-foreground"
                     >
-                      Pengambilan di SB HANYA UNTUK MARKEY DAY tanggal 3 Desember
+                      Pengambilan di SB HANYA UNTUK MARKET DAY tanggal 3 Desember
                     </p>
                   )}
                 </div>
