@@ -685,6 +685,14 @@ function Storefront() {
                       </option>
                     ))}
                   </select>
+                  {pickupLocation === "Kampus SB" && (
+                    <p
+                      role="status"
+                      className="rounded-lg border border-border bg-secondary/70 px-3 py-2 text-xs leading-relaxed text-secondary-foreground"
+                    >
+                      Pengambilan di SB HANYA UNTUK MARKEY DAY tanggal 3 Desember
+                    </p>
+                  )}
                 </div>
                 <div className="space-y-2">
                   <label htmlFor="order-notes" className="text-sm font-bold">
