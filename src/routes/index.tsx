@@ -95,8 +95,8 @@ function Storefront() {
   const [recentlyAddedProductId, setRecentlyAddedProductId] = useState<string | null>(null);
   const [customerName, setCustomerName] = useState("");
   const [customerPhone, setCustomerPhone] = useState("");
-  const [pickupDate, setPickupDate] = useState("");
-  const [pickupLocation, setPickupLocation] = useState("");
+  const [pickupDate, setPickupDate] = useState("3 Desember 2026");
+  const [pickupLocation, setPickupLocation] = useState("Kampus SB");
   const [orderNotes, setOrderNotes] = useState("");
   const [orderNumber, setOrderNumber] = useState("");
   const [orderError, setOrderError] = useState("");
@@ -141,8 +141,8 @@ function Storefront() {
     };
   }, []);
 
-  const pickupDateOptions = ["1 Desember 2026", "3 Desember 2026"];
-  const pickupLocationOptions = ["Kampus SB", "Kampus B", "Kampus C"];
+  const pickupDateOptions = ["3 Desember 2026"];
+  const pickupLocationOptions = ["Kampus SB"];
 
   const visibleProducts = useMemo(
     () => products.filter((product) => category === "Semua" || product.category === category),
@@ -288,7 +288,7 @@ function Storefront() {
         <div className="mt-4 flex flex-wrap gap-2">
           <span className="inline-flex items-center gap-1.5 rounded-lg bg-background px-3 py-2 text-xs font-bold text-foreground">
             <CalendarDays className="size-4 text-primary" aria-hidden="true" />
-            Pengambilan 1 dan 3 Desember 2026
+            Pengambilan 3 Desember 2026
           </span>
           <span className="inline-flex items-center gap-1.5 rounded-lg bg-background px-3 py-2 text-xs font-bold text-foreground">
             <QrCode className="size-4 text-primary" aria-hidden="true" />
