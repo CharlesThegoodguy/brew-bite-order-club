@@ -1,6 +1,15 @@
 import { useEffect, useMemo, useState } from "react";
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { Check, Coffee, MessageCircle, Minus, Plus, QrCode, ShoppingBag, X } from "lucide-react";
+import {
+  CalendarDays,
+  Check,
+  MessageCircle,
+  Minus,
+  Plus,
+  QrCode,
+  ShoppingBag,
+  X,
+} from "lucide-react";
 
 import { Button } from "@/components/ui/button";
 import {
@@ -13,15 +22,9 @@ import {
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { changeCartQuantity, getCartCount, getCartTotal, type CartLine } from "@/lib/storefront";
+import { getProductPresentation } from "@/lib/product-presentation";
 import { supabaseClient, type ProductCategory, type ProductRow } from "@/lib/supabase";
 
-import americanoPhoto from "@/KWU asset/americano.png";
-import americanoBundlePhoto from "@/KWU asset/americano + dessert.png";
-import americanoCranberryPhoto from "@/KWU asset/americano cranberry.png";
-import cranberryBundlePhoto from "@/KWU asset/cranberry + dessert.png";
-import dessertPhoto from "@/KWU asset/dessert oreo png.png";
-import gulaArenBundlePhoto from "@/KWU asset/gula aren + dessert.png";
-import gulaArenPhoto from "@/KWU asset/kopi gula aren.png";
 import logoPhoto from "@/KWU asset/LOGO PRODUCT PNG.png";
 import qrisPhoto from "@/KWU asset/merchan qris.jpeg";
 
@@ -55,31 +58,12 @@ type Product = {
   photoClass: string;
 };
 
-const productPresentation: Record<string, { photo: string; photoClass: string }> = {
-  "Kopi Americano": { photo: americanoPhoto, photoClass: "product-photo--latte" },
-  "Americano Cranberry": {
-    photo: americanoCranberryPhoto,
-    photoClass: "product-photo--cappuccino",
-  },
-  "Kopi Susu Gula Aren": { photo: gulaArenPhoto, photoClass: "product-photo--croissant" },
-  "Dessert Oreo": { photo: dessertPhoto, photoClass: "product-photo--snack" },
-  "Paket SKS": { photo: americanoBundlePhoto, photoClass: "product-photo--latte" },
-  "Paket EPRT": { photo: cranberryBundlePhoto, photoClass: "product-photo--cappuccino" },
-  "Paket TAK": { photo: gulaArenBundlePhoto, photoClass: "product-photo--croissant" },
-};
-
-const productPhotoClassByCategory: Record<ProductCategory, string> = {
-  Kopi: "product-photo--latte",
-  Dessert: "product-photo--snack",
-  Bundling: "product-photo--cappuccino",
-};
-
 function mapProduct(row: ProductRow): Product {
   if (!["Kopi", "Dessert", "Bundling"].includes(row.category)) {
     throw new Error(`Kategori produk "${row.product_name}" tidak valid.`);
   }
 
-  const presentation = productPresentation[row.product_name];
+  const presentation = getProductPresentation(row.product_name, row.category, row.image_url);
 
   return {
     id: row.id,
@@ -87,8 +71,7 @@ function mapProduct(row: ProductRow): Product {
     description: row.description ?? "",
     category: row.category,
     price: Number(row.price),
-    photo: row.image_url || presentation?.photo || logoPhoto,
-    photoClass: presentation?.photoClass ?? productPhotoClassByCategory[row.category],
+    ...presentation,
   };
 }
 
@@ -113,6 +96,7 @@ function Storefront() {
   const [customerName, setCustomerName] = useState("");
   const [customerPhone, setCustomerPhone] = useState("");
   const [pickupDate, setPickupDate] = useState("");
+  const [pickupLocation, setPickupLocation] = useState("");
   const [orderNotes, setOrderNotes] = useState("");
   const [orderNumber, setOrderNumber] = useState("");
   const [orderError, setOrderError] = useState("");
@@ -157,10 +141,8 @@ function Storefront() {
     };
   }, []);
 
-  const pickupDateOptions = [
-    "24 November 2026",
-    "25 November 2026",
-  ];
+  const pickupDateOptions = ["1 Desember 2026", "2 Desember 2026", "3 Desember 2026"];
+  const pickupLocationOptions = ["Kampus SB", "Kampus B", "Kampus C"];
 
   const visibleProducts = useMemo(
     () => products.filter((product) => category === "Semua" || product.category === category),
@@ -189,7 +171,15 @@ function Storefront() {
 
   const reviewOrder = (event: React.FormEvent<HTMLFormElement>) => {
     event.preventDefault();
-    if (!customerName.trim() || !customerPhone.trim() || !pickupDate || cartCount === 0) return;
+    if (
+      !customerName.trim() ||
+      !customerPhone.trim() ||
+      !pickupDate ||
+      !pickupLocation ||
+      cartCount === 0
+    ) {
+      return;
+    }
     setOrderError("");
     setStep("confirm");
   };
@@ -197,7 +187,11 @@ function Storefront() {
   const confirmOrder = async () => {
     setCreatingOrder(true);
     setOrderError("");
-    const notes = [orderNotes.trim(), pickupDate ? `Tanggal pengambilan: ${pickupDate}` : ""]
+    const notes = [
+      orderNotes.trim(),
+      pickupDate ? `Tanggal pengambilan: ${pickupDate}` : "",
+      pickupLocation ? `Lokasi pengambilan: ${pickupLocation}` : "",
+    ]
       .filter(Boolean)
       .join("\n");
     const { data, error } = await supabaseClient.rpc("create_order", {
@@ -235,6 +229,7 @@ function Storefront() {
     `Nama: ${customerName}`,
     `No. WhatsApp: ${customerPhone}`,
     `Tanggal pengambilan: ${pickupDate}`,
+    `Lokasi pengambilan: ${pickupLocation}`,
     ...orderSummary,
     `Total: ${formatRupiah(cartTotal)}`,
     orderNotes.trim() ? `Catatan: ${orderNotes.trim()}` : "",
@@ -243,81 +238,79 @@ function Storefront() {
     .filter(Boolean)
     .join("\n");
   return (
-    <main className="storefront-rays relative min-h-screen overflow-hidden px-4 pb-14 pt-4 sm:px-8 sm:pt-6">
-      <header className="relative z-10 mx-auto flex w-full max-w-5xl items-center justify-between">
-        <div className="inline-flex items-center gap-2 rounded-lg bg-paper px-3 py-2 text-paper-ink shadow-sm">
-          <span className="flex size-9 items-center justify-center overflow-hidden rounded-full bg-paper">
+    <main className="storefront-rays min-h-screen px-4 pb-24 pt-4 sm:px-8 sm:pt-6">
+      <header className="mx-auto flex w-full max-w-6xl items-center justify-between rounded-2xl border border-border bg-card px-4 py-2 shadow-sm">
+        <div className="inline-flex items-center gap-2">
+          <span className="flex size-9 items-center justify-center overflow-hidden rounded-full bg-background">
             <img src={logoPhoto} alt="Logo Bean & Bite" className="size-full object-contain" />
           </span>
-          <span className="font-display text-lg leading-none">Bean & Bite</span>
+          <span>
+            <span className="block font-display text-base leading-tight">Bean & Bite</span>
+            <span className="block text-[9px] font-bold uppercase tracking-[0.14em] text-muted-foreground">
+              Artisanal Cafe
+            </span>
+          </span>
         </div>
         <Button
           type="button"
           variant="outline"
-          size="lg"
-          className="relative h-12 gap-2 rounded-xl border-2 border-dashed border-paper-ink bg-paper px-4 text-paper-ink shadow-sm hover:bg-secondary"
+          size="icon"
+          className="relative size-10 rounded-full border-border bg-background text-foreground shadow-none hover:bg-secondary"
           onClick={() => {
             setStep("cart");
             setDialogOpen(true);
           }}
           aria-label={`Buka keranjang, ${cartCount} barang`}
         >
-          <ShoppingBag className="size-5 text-primary" aria-hidden="true" />
-          <span className="font-extrabold tabular-nums">{cartCount}</span>
+          <ShoppingBag className="size-5" aria-hidden="true" />
+          <span className="absolute -right-1 -top-1 flex size-5 items-center justify-center rounded-full bg-primary text-[10px] font-extrabold text-primary-foreground">
+            {cartCount}
+          </span>
         </Button>
       </header>
 
-      <div className="relative z-10 mx-auto mt-6 w-full max-w-2xl text-center sm:mt-8">
-        <p className="font-display text-3xl font-black text-primary-foreground sm:text-4xl">
-          PO BATCH Duaaaaa!!!!
-        </p>
-      </div>
-
       <section
-        className="relative z-10 mx-auto mt-10 w-full max-w-2xl sm:mt-14"
+        className="mx-auto mt-4 w-full max-w-6xl rounded-2xl border border-border bg-card p-4 shadow-sm sm:mt-6 sm:p-6"
         aria-labelledby="menu-title"
       >
-        <div className="receipt-paper relative border border-paper-ink/10">
-          <div className="absolute -top-6 left-1/2 z-20 flex size-12 -translate-x-1/2 items-center justify-center overflow-hidden rounded-full bg-paper shadow-md ring-4 ring-cafe-blue">
-            <img src={logoPhoto} alt="" aria-hidden="true" className="size-full object-contain" />
-          </div>
-          <div
-            className="storefront-footer absolute -top-1 left-0 right-0 h-2"
-            aria-hidden="true"
-          />
+        <span className="mb-2 inline-flex rounded-full bg-secondary px-3 py-1 text-[10px] font-extrabold uppercase tracking-wide text-secondary-foreground">
+          PO BATCH TIGAAA!!!!
+        </span>
+        <h1
+          id="menu-title"
+          className="font-display text-3xl leading-tight text-foreground sm:text-4xl"
+        >
+          Kopi dingin, hati senang.
+        </h1>
+        <p className="mt-1 max-w-xl text-sm leading-relaxed text-muted-foreground">
+          Pilih kopi, dessert, atau paket bundling favoritmu.
+        </p>
+        <div className="mt-4 flex flex-wrap gap-2">
+          <span className="inline-flex items-center gap-1.5 rounded-lg bg-background px-3 py-2 text-xs font-bold text-foreground">
+            <CalendarDays className="size-4 text-primary" aria-hidden="true" />
+            Pengambilan 1–3 Desember 2026
+          </span>
+          <span className="inline-flex items-center gap-1.5 rounded-lg bg-background px-3 py-2 text-xs font-bold text-foreground">
+            <QrCode className="size-4 text-primary" aria-hidden="true" />
+            Bayar via QRIS
+          </span>
+        </div>
+      </section>
 
-          <div className="flex flex-wrap items-end justify-between gap-3 border-b-4 border-double border-paper-ink px-5 pb-3 pt-6 sm:px-7">
-            <div>
-              <p className="mb-1 text-[11px] font-extrabold uppercase text-paper-muted">
-                Kopi Dingin, hati senang
-              </p>
-              <h1
-                id="menu-title"
-                className="receipt-heading text-5xl font-black leading-none text-primary sm:text-6xl"
-              >
-                MENU
-              </h1>
-            </div>
-            <div className="text-right text-xs font-bold text-paper-ink">
-              <span className="block">Dibuat dengan tangan semester tua</span>
-              <span className="font-display text-lg text-primary">setiap detik</span>
-            </div>
+      <section className="mx-auto mt-6 w-full max-w-6xl sm:mt-8" aria-label="Menu Bean & Bite">
+        <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <h2 className="font-display text-xl text-foreground sm:text-2xl">Menu favorit</h2>
+            <p className="text-xs text-muted-foreground">Dibuat segar, dipilih khusus untukmu.</p>
           </div>
-
-          <div className="grid grid-cols-[1fr_auto] items-center gap-3 bg-cafe-blue px-4 py-2 text-xs font-black uppercase text-primary-foreground sm:grid-cols-[minmax(0,1fr)_auto_auto] sm:px-6">
-            <span>Nama menu</span>
-            <span className="hidden sm:block">Harga</span>
-            <span className="text-right">Tambah</span>
-          </div>
-
-          <div className="flex flex-wrap gap-2 px-5 pb-2 pt-4 sm:px-6" aria-label="Kategori menu">
+          <div className="flex flex-wrap gap-2" aria-label="Kategori menu">
             {["Semua", "Kopi", "Dessert", "Bundling"].map((item) => (
               <Button
                 key={item}
                 type="button"
                 size="sm"
                 variant={category === item ? "default" : "outline"}
-                className="h-8 rounded-full px-4 text-xs font-extrabold"
+                className="h-8 rounded-full px-4 text-xs font-extrabold shadow-none"
                 aria-pressed={category === item}
                 onClick={() => setCategory(item)}
               >
@@ -325,103 +318,93 @@ function Storefront() {
               </Button>
             ))}
           </div>
+        </div>
 
-          <div className="divide-y-2 divide-border">
-            {productsLoading && (
-              <p role="status" className="px-5 py-8 text-center text-sm text-paper-muted">
-                Memuat menu...
-              </p>
-            )}
-            {productsError && (
-              <p role="alert" className="px-5 py-8 text-center text-sm text-destructive">
-                {productsError}
-              </p>
-            )}
-            {!productsLoading && !productsError && visibleProducts.length === 0 && (
-              <p className="px-5 py-8 text-center text-sm text-paper-muted">
-                Belum ada produk aktif di menu.
-              </p>
-            )}
-            {visibleProducts.map((product) => {
-              const quantity = cart.find((line) => line.id === product.id)?.quantity ?? 0;
-              return (
-                <article
-                  key={product.id}
-                  className="grid grid-cols-[68px_minmax(0,1fr)_auto] items-center gap-3 px-4 py-4 sm:grid-cols-[80px_minmax(0,1fr)_auto] sm:gap-4 sm:px-6 sm:py-5"
-                >
-                  <div
-                    className={`product-photo ${product.photoClass} rotate-[-2deg] border-[5px] border-background shadow-md`}
-                  >
-                    <img src={product.photo} alt={product.name} />
-                    <span
-                      className="paper-tape absolute -top-1 left-1/2 h-2 w-8 -translate-x-1/2 rotate-2 shadow-sm"
-                      aria-hidden="true"
-                    />
-                  </div>
-                  <div className="min-w-0">
-                    <h2 className="truncate text-sm font-black text-paper-ink sm:text-base">
-                      {product.name}
-                    </h2>
-                    <p className="mt-1 text-xs text-paper-muted">{product.description}</p>
-                    <p className="mt-2 text-xs font-extrabold text-primary sm:hidden">
-                      {formatRupiah(product.price)}
-                    </p>
-                  </div>
-                  <div className="flex min-w-[94px] flex-col items-end gap-2">
-                    <span className="hidden text-base font-black tabular-nums text-paper-ink sm:block">
+        {productsLoading && (
+          <p
+            role="status"
+            className="rounded-xl bg-card px-5 py-8 text-center text-sm text-muted-foreground"
+          >
+            Memuat menu...
+          </p>
+        )}
+        {productsError && (
+          <p
+            role="alert"
+            className="rounded-xl bg-card px-5 py-8 text-center text-sm text-destructive"
+          >
+            {productsError}
+          </p>
+        )}
+        {!productsLoading && !productsError && visibleProducts.length === 0 && (
+          <p className="rounded-xl bg-card px-5 py-8 text-center text-sm text-muted-foreground">
+            Belum ada produk aktif di menu.
+          </p>
+        )}
+        <div className="grid grid-cols-2 gap-3 sm:gap-4 md:grid-cols-3 lg:grid-cols-4">
+          {visibleProducts.map((product) => {
+            const quantity = cart.find((line) => line.id === product.id)?.quantity ?? 0;
+            return (
+              <article
+                key={product.id}
+                className="overflow-hidden rounded-xl border border-border bg-card shadow-sm transition-shadow hover:shadow-md"
+              >
+                <div className={`product-photo ${product.photoClass} aspect-square`}>
+                  <img src={product.photo} alt={product.name} />
+                  <span className="absolute left-2 top-2 rounded-full bg-background/95 px-2 py-1 text-[9px] font-extrabold text-foreground">
+                    {product.category}
+                  </span>
+                </div>
+                <div className="p-3">
+                  <h3 className="min-h-10 text-sm font-extrabold leading-snug text-foreground">
+                    {product.name}
+                  </h3>
+                  <p className="mt-1 min-h-8 text-[11px] leading-relaxed text-muted-foreground">
+                    {product.description}
+                  </p>
+                  <div className="mt-3 flex items-center justify-between gap-2">
+                    <span className="text-xs font-black tabular-nums text-foreground">
                       {formatRupiah(product.price)}
                     </span>
-                    <div className="flex items-center gap-2">
+                    <div className="flex items-center gap-1.5">
                       {quantity > 0 && (
-                        <Button
-                          type="button"
-                          variant="outline"
-                          size="icon"
-                          className="size-10 rounded-full border-b-4 border-paper-ink/20 bg-paper p-0 text-paper-ink shadow-md hover:bg-paper/80 hover:text-paper-ink"
-                          aria-label={`Kurangi ${product.name} dari menu`}
-                          onClick={() =>
-                            setCart((current) => changeCartQuantity(current, product.id, -1))
-                          }
-                        >
-                          <Minus className="size-5" aria-hidden="true" />
-                        </Button>
+                        <>
+                          <Button
+                            type="button"
+                            variant="outline"
+                            size="icon"
+                            className="size-8 rounded-full border-border bg-background p-0 text-foreground shadow-none hover:bg-secondary hover:text-foreground"
+                            aria-label={`Kurangi ${product.name} dari menu`}
+                            onClick={() =>
+                              setCart((current) => changeCartQuantity(current, product.id, -1))
+                            }
+                          >
+                            <Minus aria-hidden="true" />
+                          </Button>
+                          <span className="min-w-4 text-center text-xs font-bold tabular-nums">
+                            {quantity}
+                          </span>
+                        </>
                       )}
                       <Button
                         type="button"
-                        variant="default"
                         size="icon"
-                        className="size-10 rounded-full border-b-4 border-primary-foreground/25 p-0 shadow-md"
+                        className="size-8 rounded-full p-0 shadow-none"
                         aria-label={`Tambah ${product.name} ke keranjang`}
                         onClick={() => addProduct(product)}
                       >
-                        <Plus className="size-5" aria-hidden="true" />
+                        <Plus aria-hidden="true" />
                       </Button>
                     </div>
-                    {quantity > 0 && (
-                      <span className="text-[10px] font-bold text-paper-muted">
-                        di keranjang: {quantity}
-                      </span>
-                    )}
                   </div>
-                </article>
-              );
-            })}
-          </div>
-
-          <div
-            className="storefront-footer h-2 border-y-2 border-dashed border-paper-ink"
-            aria-hidden="true"
-          />
-          <div className="px-5 py-4 text-xs leading-relaxed text-paper-muted sm:px-6">
-            <p>Pesan favoritmu, lalu nikmati hari dengan lebih santai.</p>
-            <p className="mt-1 font-bold text-paper-ink">
-              Terima kasih sudah mampir ke Bean & Bite!
-            </p>
-          </div>
+                </div>
+              </article>
+            );
+          })}
         </div>
       </section>
 
-      <footer className="relative z-10 mx-auto mt-10 text-center text-xs font-bold text-primary-foreground/80">
+      <footer className="mx-auto mt-10 max-w-6xl border-t border-border pt-4 text-center text-xs text-muted-foreground">
         Bean & Bite · Kopi & dessert, dibuat dengan hati
         <Link to="/admin" className="ml-3 underline underline-offset-2">
           Admin
@@ -431,17 +414,17 @@ function Storefront() {
       {cartCount > 0 && (
         <aside
           aria-label="Ringkasan pesanan"
-          className="fixed inset-x-4 bottom-4 z-40 mx-auto flex max-w-2xl items-center justify-between gap-3 rounded-xl border-2 border-paper-ink bg-paper px-4 py-3 text-paper-ink shadow-xl"
+          className="fixed inset-x-3 bottom-3 z-40 mx-auto flex max-w-xl items-center justify-between gap-3 rounded-2xl border border-border bg-card/95 px-4 py-3 text-foreground shadow-xl backdrop-blur"
         >
           <div className="min-w-0">
-            <p className="truncate text-xs font-bold text-paper-muted">
+            <p className="truncate text-xs font-bold text-muted-foreground">
               {cartCount} item di pesanan
             </p>
             <p className="font-black tabular-nums">Total {formatRupiah(cartTotal)}</p>
           </div>
           <Button
             type="button"
-            className="shrink-0 font-extrabold"
+            className="h-11 shrink-0 rounded-xl px-4 font-extrabold"
             onClick={() => {
               setStep("cart");
               setDialogOpen(true);
@@ -454,7 +437,7 @@ function Storefront() {
       )}
 
       <Dialog open={dialogOpen} onOpenChange={closeDialog}>
-        <DialogContent className="max-h-[88vh] overflow-y-auto border-2 border-paper-ink bg-paper text-paper-ink sm:max-w-md">
+        <DialogContent className="storefront-dialog bottom-0 left-0 top-auto max-h-[88dvh] w-full max-w-none translate-x-0 translate-y-0 overflow-y-auto rounded-t-2xl border p-5 shadow-2xl sm:bottom-auto sm:left-[50%] sm:top-[50%] sm:w-[calc(100%-2rem)] sm:max-w-md sm:-translate-x-1/2 sm:-translate-y-1/2 sm:rounded-2xl sm:p-6">
           {step === "added" && recentlyAddedProduct && (
             <div className="space-y-4">
               <DialogHeader>
@@ -543,11 +526,18 @@ function Storefront() {
                         key={line.id}
                         className="flex items-center justify-between gap-3 border-b border-border pb-3"
                       >
-                        <div className="min-w-0">
-                          <p className="truncate font-extrabold">{product.name}</p>
-                          <p className="text-sm text-paper-muted">
-                            {formatRupiah(product.price * line.quantity)}
-                          </p>
+                        <div className="flex min-w-0 items-center gap-3">
+                          <div
+                            className={`product-photo ${product.photoClass} size-12 shrink-0 rounded-lg`}
+                          >
+                            <img src={product.photo} alt="" aria-hidden="true" />
+                          </div>
+                          <div className="min-w-0">
+                            <p className="truncate font-extrabold">{product.name}</p>
+                            <p className="text-sm text-paper-muted">
+                              {formatRupiah(product.price * line.quantity)}
+                            </p>
+                          </div>
                         </div>
                         <div className="flex items-center gap-2">
                           <Button
@@ -675,6 +665,28 @@ function Storefront() {
                   </select>
                 </div>
                 <div className="space-y-2">
+                  <label htmlFor="pickup-location" className="text-sm font-bold">
+                    Lokasi kampus
+                  </label>
+                  <select
+                    id="pickup-location"
+                    name="pickup-location"
+                    value={pickupLocation}
+                    onChange={(event) => setPickupLocation(event.target.value)}
+                    required
+                    className="flex h-9 w-full rounded-md border border-input bg-transparent px-3 py-1 text-base shadow-xs outline-none transition-[color,box-shadow] focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50 disabled:pointer-events-none disabled:cursor-not-allowed disabled:opacity-50 md:text-sm"
+                  >
+                    <option value="" disabled>
+                      Pilih lokasi kampus
+                    </option>
+                    {pickupLocationOptions.map((location) => (
+                      <option key={location} value={location}>
+                        {location}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+                <div className="space-y-2">
                   <label htmlFor="order-notes" className="text-sm font-bold">
                     Catatan <span className="font-normal text-paper-muted">(opsional)</span>
                   </label>
@@ -752,6 +764,9 @@ function Storefront() {
                 <p>
                   <span className="font-bold">Tanggal pengambilan:</span> {pickupDate}
                 </p>
+                <p>
+                  <span className="font-bold">Lokasi pengambilan:</span> {pickupLocation}
+                </p>
                 {orderNotes.trim() && (
                   <p className="whitespace-pre-wrap">
                     <span className="font-bold">Catatan:</span> {orderNotes}
@@ -825,6 +840,9 @@ function Storefront() {
                 })}
                 <p className="border-t border-border pt-2 text-paper-muted">
                   Tanggal pengambilan: {pickupDate}
+                </p>
+                <p className="border-t border-border pt-2 text-paper-muted">
+                  Lokasi pengambilan: {pickupLocation}
                 </p>
                 {orderNotes.trim() && (
                   <p className="border-t border-border pt-2 text-paper-muted">

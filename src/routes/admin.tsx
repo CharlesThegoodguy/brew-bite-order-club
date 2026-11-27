@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useState, type FormEvent } from "react";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import type { User } from "@supabase/supabase-js";
+import { ClipboardList, ImagePlus, LogOut, Package, RefreshCw } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -25,6 +26,7 @@ import {
   type AdminOrder,
   type ReportPeriod,
 } from "@/lib/admin-reports";
+import { getProductPresentation } from "@/lib/product-presentation";
 import {
   type OrderItemRow,
   type OrderStatus,
@@ -33,6 +35,7 @@ import {
   type ProductRow,
 } from "@/lib/supabase";
 import type { supabaseClient as SupabaseClientValue } from "@/lib/supabase";
+import logoPhoto from "@/KWU asset/LOGO PRODUCT PNG.png";
 
 type SupabaseClient = typeof SupabaseClientValue;
 type Section = "products" | "orders";
@@ -503,21 +506,109 @@ function AdminDashboard() {
   };
 
   const isInitializing = status === "loading" || status === "checking";
+  const productPreviewPhoto =
+    imageUrl || (editingProductId ? getProductPresentation(productName, category, null).photo : "");
 
   return (
-    <main className="min-h-screen bg-background px-4 py-8 text-foreground sm:px-8">
-      <div className="mx-auto max-w-6xl space-y-6">
-        <header className="flex flex-wrap items-center justify-between gap-4">
+    <main className="admin-dashboard min-h-screen px-4 py-4 sm:px-8 sm:py-6">
+      {status === "ready" && (
+        <aside className="mb-5 rounded-2xl border border-border bg-card p-4 text-foreground shadow-sm lg:fixed lg:inset-y-4 lg:left-4 lg:z-20 lg:mb-0 lg:flex lg:w-60 lg:flex-col lg:p-5">
+          <Link to="/" className="flex items-center gap-3">
+            <span className="flex size-11 shrink-0 items-center justify-center overflow-hidden rounded-full bg-background">
+              <img src={logoPhoto} alt="" aria-hidden="true" className="size-full object-contain" />
+            </span>
+            <span>
+              <span className="block font-display text-base leading-tight">Bean & Bite</span>
+              <span className="block text-[9px] font-bold uppercase tracking-[0.14em] text-muted-foreground">
+                Admin console
+              </span>
+            </span>
+          </Link>
+          <p className="mt-6 hidden px-3 text-[10px] font-extrabold uppercase tracking-[0.16em] text-muted-foreground lg:block">
+            Menu utama
+          </p>
+          <nav aria-label="Menu admin" className="mt-4 grid grid-cols-2 gap-2 lg:flex lg:flex-col">
+            <Button
+              variant="ghost"
+              className={`h-11 w-full justify-start gap-3 rounded-xl px-3 text-left ${
+                section === "products"
+                  ? "bg-primary text-primary-foreground hover:bg-primary/90 hover:text-primary-foreground"
+                  : "text-muted-foreground hover:bg-background hover:text-foreground lg:hover:bg-background"
+              }`}
+              aria-pressed={section === "products"}
+              onClick={() => setSection("products")}
+            >
+              <Package aria-hidden="true" />
+              <span>Produk</span>
+              <span
+                className={`ml-auto rounded-full px-2 py-0.5 text-xs ${
+                  section === "products"
+                    ? "bg-primary-foreground/15 text-primary-foreground"
+                    : "bg-background text-muted-foreground"
+                }`}
+              >
+                {products.length}
+              </span>
+            </Button>
+            <Button
+              variant="ghost"
+              className={`h-11 w-full justify-start gap-3 rounded-xl px-3 text-left ${
+                section === "orders"
+                  ? "bg-primary text-primary-foreground hover:bg-primary/90 hover:text-primary-foreground"
+                  : "text-muted-foreground hover:bg-background hover:text-foreground lg:hover:bg-background"
+              }`}
+              aria-pressed={section === "orders"}
+              onClick={() => setSection("orders")}
+            >
+              <ClipboardList aria-hidden="true" />
+              <span>Pesanan</span>
+              <span
+                className={`ml-auto rounded-full px-2 py-0.5 text-xs ${
+                  section === "orders"
+                    ? "bg-primary-foreground/15 text-primary-foreground"
+                    : "bg-background text-muted-foreground"
+                }`}
+              >
+                {orders.length}
+              </span>
+            </Button>
+          </nav>
+          <div className="mt-4 hidden rounded-xl bg-background p-3 text-xs leading-relaxed text-muted-foreground lg:mt-auto lg:block">
+            Kelola produk, pesanan, dan pembayaran Bean & Bite.
+          </div>
+        </aside>
+      )}
+
+      <div
+        className={`mx-auto space-y-6 ${status === "ready" ? "max-w-7xl lg:pl-64" : "max-w-6xl"}`}
+      >
+        <header className="flex flex-wrap items-center justify-between gap-4 rounded-2xl border border-border bg-card px-5 py-4 shadow-sm">
           <div>
             <Link to="/" className="text-sm text-muted-foreground hover:text-foreground">
               ← Kembali ke toko
             </Link>
-            <h1 className="mt-2 text-3xl font-black">Admin Bean & Bite</h1>
+            <h1 className="mt-1 font-display text-2xl font-bold sm:text-3xl">Admin Bean & Bite</h1>
+            <p className="mt-1 text-sm text-muted-foreground">
+              {status !== "ready"
+                ? "Kelola produk, pesanan, dan pembayaran."
+                : section === "products"
+                  ? "Kelola menu dan informasi produk Bean & Bite."
+                  : "Pantau pesanan dan verifikasi pembayaran."}
+            </p>
           </div>
           {status === "ready" && (
-            <div className="flex items-center gap-3">
-              <span className="text-sm text-muted-foreground">{user?.email}</span>
+            <div className="flex flex-wrap items-center gap-2">
+              <span className="mr-2 text-sm text-muted-foreground">{user?.email}</span>
+              <Button
+                variant="outline"
+                className={adminOutlineButtonClassName}
+                onClick={() => supabase && void loadDashboardData(supabase)}
+              >
+                <RefreshCw aria-hidden="true" />
+                Muat ulang
+              </Button>
               <Button variant="outline" className={adminOutlineButtonClassName} onClick={signOut}>
+                <LogOut aria-hidden="true" />
                 Keluar
               </Button>
             </div>
@@ -541,12 +632,27 @@ function AdminDashboard() {
           </div>
         )}
 
-        {isInitializing && <p role="status">Memeriksa sesi admin...</p>}
+        {isInitializing && (
+          <p
+            role="status"
+            className="rounded-2xl border border-border bg-card p-6 text-center text-sm text-muted-foreground"
+          >
+            Memeriksa sesi admin...
+          </p>
+        )}
 
         {!isInitializing && status !== "ready" && (
-          <section className="mx-auto max-w-md rounded-xl border bg-card p-6 text-card-foreground shadow-sm">
-            <h2 className="text-xl font-bold">Login admin</h2>
-            <p className="mt-1 text-sm text-muted-foreground">
+          <section className="mx-auto max-w-md rounded-3xl border border-border bg-card p-6 text-card-foreground shadow-sm sm:p-8">
+            <div className="mb-5 flex flex-col items-center text-center">
+              <span className="mb-3 flex size-16 items-center justify-center overflow-hidden rounded-full bg-background">
+                <img src={logoPhoto} alt="Logo Bean & Bite" className="size-full object-contain" />
+              </span>
+              <span className="text-[10px] font-extrabold uppercase tracking-[0.2em] text-muted-foreground">
+                Bean & Bite · Admin console
+              </span>
+              <h2 className="mt-2 font-display text-2xl font-bold">Login admin</h2>
+            </div>
+            <p className="text-center text-sm text-muted-foreground">
               Gunakan akun admin yang sudah diberi role di database.
             </p>
             <form className="mt-6 space-y-4" onSubmit={signIn}>
@@ -582,7 +688,7 @@ function AdminDashboard() {
                 Masuk
               </Button>
             </form>
-            <p className="mt-4 text-xs text-muted-foreground">
+            <p className="mt-4 text-center text-xs text-muted-foreground">
               Pendaftaran admin tidak tersedia di halaman ini.
             </p>
           </section>
@@ -590,41 +696,22 @@ function AdminDashboard() {
 
         {status === "ready" && (
           <>
-            <nav aria-label="Menu admin" className="flex gap-2 border-b pb-3">
-              <Button
-                variant={section === "products" ? "default" : "outline"}
-                aria-pressed={section === "products"}
-                onClick={() => setSection("products")}
-              >
-                Produk ({products.length})
-              </Button>
-              <Button
-                variant={section === "orders" ? "default" : "outline"}
-                aria-pressed={section === "orders"}
-                onClick={() => setSection("orders")}
-              >
-                Pesanan ({orders.length})
-              </Button>
-              <Button
-                variant="outline"
-                className={adminOutlineButtonClassName}
-                onClick={() => supabase && void loadDashboardData(supabase)}
-              >
-                Muat ulang
-              </Button>
-            </nav>
-
             {loadingData && <p role="status">Memuat data...</p>}
 
             {section === "products" && (
               <section className="grid gap-6 lg:grid-cols-[minmax(280px,360px)_1fr]">
                 <form
-                  className="h-fit space-y-4 rounded-xl border bg-card p-5 text-card-foreground"
+                  className="h-fit space-y-4 rounded-2xl border border-border bg-card p-5 text-card-foreground shadow-sm"
                   onSubmit={saveProduct}
                 >
-                  <h2 className="text-lg font-bold">
-                    {editingProductId ? "Ubah produk" : "Tambah produk"}
-                  </h2>
+                  <div>
+                    <h2 className="font-display text-xl font-bold">
+                      {editingProductId ? "Ubah produk" : "Tambah produk"}
+                    </h2>
+                    <p className="mt-1 text-xs text-muted-foreground">
+                      Lengkapi informasi produk yang akan ditampilkan.
+                    </p>
+                  </div>
                   <div className="space-y-2">
                     <label htmlFor="product-name" className="text-sm font-semibold">
                       Nama produk
@@ -706,6 +793,23 @@ function AdminDashboard() {
                       onChange={(event) => setImageUrl(event.target.value)}
                     />
                   </div>
+                  <div className="flex min-h-20 items-center gap-3 rounded-xl bg-background p-3">
+                    <div className="flex size-12 shrink-0 items-center justify-center overflow-hidden rounded-lg bg-secondary">
+                      {productPreviewPhoto ? (
+                        <img
+                          src={productPreviewPhoto}
+                          alt="Pratinjau produk"
+                          className="size-full object-cover"
+                        />
+                      ) : (
+                        <ImagePlus className="size-5 text-muted-foreground" aria-hidden="true" />
+                      )}
+                    </div>
+                    <div>
+                      <p className="text-xs font-bold">Preview foto</p>
+                      <p className="text-xs text-muted-foreground">Rasio persegi disarankan 1:1</p>
+                    </div>
+                  </div>
                   <div className="flex gap-2">
                     <Button type="submit" disabled={savingProduct}>
                       {savingProduct
@@ -729,62 +833,80 @@ function AdminDashboard() {
 
                 <div className="space-y-3">
                   {products.length === 0 && !loadingData && (
-                    <p className="rounded-xl border bg-card p-5 text-sm text-muted-foreground">
+                    <p className="rounded-2xl border border-border bg-card p-5 text-sm text-muted-foreground shadow-sm">
                       Belum ada produk. Tambahkan produk melalui formulir.
                     </p>
                   )}
-                  {products.map((product) => (
-                    <article
-                      key={product.id}
-                      className="flex flex-wrap items-center justify-between gap-4 rounded-xl border bg-card p-4 text-card-foreground"
-                    >
-                      <div className="min-w-0">
-                        <div className="flex flex-wrap items-center gap-2">
-                          <h3 className="font-bold">{product.product_name}</h3>
-                          <span className="rounded-full bg-muted px-2 py-0.5 text-xs">
-                            {product.category}
-                          </span>
-                          <span
-                            className={`rounded-full px-2 py-0.5 text-xs ${product.is_active ? "bg-green-100 text-green-800" : "bg-muted text-muted-foreground"}`}
-                          >
-                            {product.is_active ? "Aktif" : "Nonaktif"}
-                          </span>
+                  {products.map((product) => {
+                    const presentation = getProductPresentation(
+                      product.product_name,
+                      product.category,
+                      product.image_url,
+                    );
+
+                    return (
+                      <article
+                        key={product.id}
+                        className="flex flex-wrap items-center justify-between gap-4 rounded-2xl border border-border bg-card p-4 text-card-foreground shadow-sm"
+                      >
+                        <div className="flex min-w-0 items-center gap-3">
+                          <div className="flex size-14 shrink-0 items-center justify-center overflow-hidden rounded-xl bg-secondary">
+                            <img
+                              src={presentation.photo}
+                              alt=""
+                              aria-hidden="true"
+                              className="size-full object-cover"
+                            />
+                          </div>
+                          <div className="min-w-0">
+                            <div className="flex flex-wrap items-center gap-2">
+                              <h3 className="font-bold">{product.product_name}</h3>
+                              <span className="rounded-full bg-secondary px-2 py-0.5 text-xs text-secondary-foreground">
+                                {product.category}
+                              </span>
+                              <span
+                                className={`rounded-full px-2 py-0.5 text-xs ${product.is_active ? "bg-green-100 text-green-800" : "bg-muted text-muted-foreground"}`}
+                              >
+                                {product.is_active ? "Aktif" : "Nonaktif"}
+                              </span>
+                            </div>
+                            <p className="mt-1 text-sm font-bold">{formatRupiah(product.price)}</p>
+                            {product.stock !== null && (
+                              <p className="text-xs text-muted-foreground">Stok: {product.stock}</p>
+                            )}
+                          </div>
                         </div>
-                        <p className="mt-1 text-sm">{formatRupiah(product.price)}</p>
-                        {product.stock !== null && (
-                          <p className="text-xs text-muted-foreground">Stok: {product.stock}</p>
-                        )}
-                      </div>
-                      <div className="flex gap-2">
-                        <Button
-                          variant="outline"
-                          size="sm"
-                          className={adminOutlineButtonClassName}
-                          onClick={() => editProduct(product)}
-                        >
-                          Ubah
-                        </Button>
-                        <Button
-                          variant="outline"
-                          size="sm"
-                          className={adminOutlineButtonClassName}
-                          onClick={() => void toggleProductActive(product)}
-                        >
-                          {product.is_active ? "Nonaktifkan" : "Aktifkan"}
-                        </Button>
-                      </div>
-                    </article>
-                  ))}
+                        <div className="flex gap-2">
+                          <Button
+                            variant="outline"
+                            size="sm"
+                            className={adminOutlineButtonClassName}
+                            onClick={() => editProduct(product)}
+                          >
+                            Ubah
+                          </Button>
+                          <Button
+                            variant="outline"
+                            size="sm"
+                            className={adminOutlineButtonClassName}
+                            onClick={() => void toggleProductActive(product)}
+                          >
+                            {product.is_active ? "Nonaktifkan" : "Aktifkan"}
+                          </Button>
+                        </div>
+                      </article>
+                    );
+                  })}
                 </div>
               </section>
             )}
 
             {section === "orders" && (
               <section className="space-y-4">
-                <div className="space-y-4 rounded-xl border bg-card p-5 text-card-foreground">
+                <div className="space-y-4 rounded-2xl border border-border bg-card p-5 text-card-foreground shadow-sm">
                   <div className="flex flex-wrap items-end justify-between gap-4">
                     <div>
-                      <h2 className="text-lg font-bold">Rekap pesanan</h2>
+                      <h2 className="font-display text-xl font-bold">Rekap pesanan</h2>
                       <p className="mt-1 text-sm text-muted-foreground">{reportPeriodLabel}</p>
                     </div>
                     <div className="flex flex-wrap items-end gap-3">
@@ -821,31 +943,39 @@ function AdminDashboard() {
                   </div>
 
                   <dl className="grid gap-3 sm:grid-cols-2 lg:grid-cols-6">
-                    <div className="rounded-lg border p-3">
+                    <div className="rounded-xl border border-border bg-background p-3">
                       <dt className="text-sm text-muted-foreground">Pesanan PAID terverifikasi</dt>
-                      <dd className="mt-1 font-bold">{reportSummary.orderCount}</dd>
+                      <dd className="mt-1 font-display text-xl font-bold">
+                        {reportSummary.orderCount}
+                      </dd>
                     </div>
-                    <div className="rounded-lg border p-3">
+                    <div className="rounded-xl border border-border bg-background p-3">
                       <dt className="text-sm text-muted-foreground">Omzet terverifikasi</dt>
-                      <dd className="mt-1 font-bold">
+                      <dd className="mt-1 font-display text-xl font-bold">
                         {formatRupiah(reportSummary.verifiedPaidAmount)}
                       </dd>
                     </div>
-                    <div className="rounded-lg border p-3">
+                    <div className="rounded-xl border border-border bg-background p-3">
                       <dt className="text-sm text-muted-foreground">Kopi terjual</dt>
-                      <dd className="mt-1 font-bold">{reportCategorySummary.Kopi} pcs</dd>
+                      <dd className="mt-1 font-display text-xl font-bold">
+                        {reportCategorySummary.Kopi} pcs
+                      </dd>
                     </div>
-                    <div className="rounded-lg border p-3">
+                    <div className="rounded-xl border border-border bg-background p-3">
                       <dt className="text-sm text-muted-foreground">Dessert terjual</dt>
-                      <dd className="mt-1 font-bold">{reportCategorySummary.Dessert} pcs</dd>
+                      <dd className="mt-1 font-display text-xl font-bold">
+                        {reportCategorySummary.Dessert} pcs
+                      </dd>
                     </div>
-                    <div className="rounded-lg border p-3">
+                    <div className="rounded-xl border border-border bg-background p-3">
                       <dt className="text-sm text-muted-foreground">Bundling terjual</dt>
-                      <dd className="mt-1 font-bold">{reportCategorySummary.Bundling} pcs</dd>
+                      <dd className="mt-1 font-display text-xl font-bold">
+                        {reportCategorySummary.Bundling} pcs
+                      </dd>
                     </div>
-                    <div className="rounded-lg border p-3">
+                    <div className="rounded-xl border border-border bg-background p-3">
                       <dt className="text-sm text-muted-foreground">Jenis tidak diketahui</dt>
-                      <dd className="mt-1 font-bold">
+                      <dd className="mt-1 font-display text-xl font-bold">
                         {reportCategorySummary["Tidak diketahui"]} pcs
                       </dd>
                     </div>
@@ -894,7 +1024,7 @@ function AdminDashboard() {
                 </div>
 
                 {orders.length === 0 && !loadingData && (
-                  <p className="rounded-xl border bg-card p-5 text-sm text-muted-foreground">
+                  <p className="rounded-2xl border border-border bg-card p-5 text-sm text-muted-foreground shadow-sm">
                     Belum ada pesanan tercatat.
                   </p>
                 )}
@@ -903,7 +1033,7 @@ function AdminDashboard() {
                   return (
                     <article
                       key={order.id}
-                      className="space-y-4 rounded-xl border bg-card p-5 text-card-foreground"
+                      className="space-y-4 rounded-2xl border border-border bg-card p-5 text-card-foreground shadow-sm"
                     >
                       <div className="flex flex-wrap items-start justify-between gap-4">
                         <div>
@@ -996,7 +1126,7 @@ function AdminDashboard() {
                     if (!open && deletingOrderId === null) setOrderToDelete(null);
                   }}
                 >
-                  <AlertDialogContent className="bg-card text-card-foreground">
+                  <AlertDialogContent className="admin-dialog rounded-2xl border border-border bg-card text-card-foreground">
                     <AlertDialogHeader>
                       <AlertDialogTitle>Hapus pesanan?</AlertDialogTitle>
                       <AlertDialogDescription>

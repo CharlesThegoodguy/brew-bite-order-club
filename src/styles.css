@@ -177,35 +177,53 @@
   }
 }
 
+.storefront-rays,
+.storefront-dialog,
+.admin-dashboard,
+.admin-dialog {
+  --background: oklch(0.975 0.012 79);
+  --foreground: oklch(0.27 0.035 45);
+  --card: oklch(0.995 0.006 80);
+  --card-foreground: oklch(0.27 0.035 45);
+  --popover: oklch(0.995 0.006 80);
+  --popover-foreground: oklch(0.27 0.035 45);
+  --primary: oklch(0.42 0.078 46);
+  --primary-foreground: oklch(0.985 0.008 80);
+  --secondary: oklch(0.93 0.025 75);
+  --secondary-foreground: oklch(0.32 0.045 45);
+  --muted: oklch(0.95 0.015 77);
+  --muted-foreground: oklch(0.52 0.025 48);
+  --accent: oklch(0.93 0.025 75);
+  --accent-foreground: oklch(0.32 0.045 45);
+  --border: oklch(0.89 0.018 71);
+  --input: oklch(0.89 0.018 71);
+  --ring: oklch(0.42 0.078 46);
+  --paper: oklch(0.995 0.006 80);
+  --paper-ink: oklch(0.27 0.035 45);
+  --paper-muted: oklch(0.52 0.025 48);
+}
+
 .storefront-rays {
-  background-color: var(--color-cafe-blue);
+  background-color: var(--background);
+  color: var(--foreground);
 }
 
-.receipt-paper {
-  background-image:
-    linear-gradient(135deg, color-mix(in oklab, var(--color-paper) 96%, var(--color-secondary)), var(--color-paper)),
-    repeating-linear-gradient(0deg, transparent 0 23px, color-mix(in oklab, var(--color-paper-muted) 4%, transparent) 23px 24px);
-  background-blend-mode: normal;
-  border-color: color-mix(in oklab, var(--color-paper-ink) 28%, var(--color-paper));
-  box-shadow:
-    10px 13px 0 color-mix(in oklab, var(--color-cafe-blue-deep) 72%, transparent),
-    0 24px 46px color-mix(in oklab, var(--color-cafe-blue-deep) 42%, transparent),
-    inset 0 0 0 1px color-mix(in oklab, var(--color-paper) 68%, transparent);
+.admin-dashboard {
+  background-color: var(--background);
+  color: var(--foreground);
 }
 
-.receipt-heading {
-  font-family: var(--font-display);
-  text-shadow: 1px 2px 0 color-mix(in oklab, var(--color-secondary) 22%, transparent);
+.admin-dialog {
+  border-color: var(--border);
+  background-color: var(--card);
+  color: var(--card-foreground);
 }
 
 .product-photo {
   position: relative;
   overflow: hidden;
   aspect-ratio: 1;
-  background: var(--color-paper);
-  box-shadow:
-    3px 4px 0 color-mix(in oklab, var(--color-cafe-blue-deep) 64%, transparent),
-    0 8px 14px color-mix(in oklab, var(--color-paper-ink) 18%, transparent);
+  background: var(--secondary);
 }
 
 .product-photo img {
@@ -214,23 +232,20 @@
   width: 100%;
   height: 100%;
   max-width: none;
-  object-fit: contain;
+  object-fit: cover;
+}
+
+.storefront-dialog {
+  border-color: var(--border);
+  background-color: var(--card);
+  color: var(--card-foreground);
 }
 
 .payment-contact-button {
-  background-color: oklch(0.341 0.132 28);
-  color: oklch(0.935 0.026 97.1);
+  background-color: oklch(0.42 0.078 46);
+  color: oklch(0.985 0.008 80);
 }
 
 .payment-contact-button:hover {
-  background-color: oklch(0.187 0.077 29.2);
-}
-
-.paper-tape {
-  background-color: var(--color-cafe-red);
-}
-
-.storefront-footer {
-  background-image: radial-gradient(circle, color-mix(in oklab, var(--color-foreground) 80%, transparent) 1.2px, transparent 1.4px);
-  background-size: 7px 4px;
+  background-color: oklch(0.32 0.055 45);
 }
