@@ -280,7 +280,7 @@ function Storefront() {
           id="menu-title"
           className="font-display text-3xl leading-tight text-foreground sm:text-4xl"
         >
-          Kopi dingin, hati senang.
+          Kopi dingin, hati gembira.
         </h1>
         <p className="mt-1 max-w-xl text-sm leading-relaxed text-muted-foreground">
           Pilih kopi, dessert, atau paket bundling favoritmu.
