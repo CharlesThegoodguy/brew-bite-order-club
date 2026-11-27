@@ -141,7 +141,7 @@ function Storefront() {
     };
   }, []);
 
-  const pickupDateOptions = ["1 Desember 2026", "2 Desember 2026", "3 Desember 2026"];
+  const pickupDateOptions = ["1 Desember 2026", "3 Desember 2026"];
   const pickupLocationOptions = ["Kampus SB", "Kampus B", "Kampus C"];
 
   const visibleProducts = useMemo(
@@ -288,7 +288,7 @@ function Storefront() {
         <div className="mt-4 flex flex-wrap gap-2">
           <span className="inline-flex items-center gap-1.5 rounded-lg bg-background px-3 py-2 text-xs font-bold text-foreground">
             <CalendarDays className="size-4 text-primary" aria-hidden="true" />
-            Pengambilan 1–3 Desember 2026
+            Pengambilan 1 dan 3 Desember 2026
           </span>
           <span className="inline-flex items-center gap-1.5 rounded-lg bg-background px-3 py-2 text-xs font-bold text-foreground">
             <QrCode className="size-4 text-primary" aria-hidden="true" />
